@@ -1,0 +1,89 @@
+#+TITLE: Pré-processamento
+#+PROPERTY: header-args:python :session prep :results output :exports both :dir ~/projects/sentimentos-pt
+
+* Carregar, filtrar e rotular
+
+#+begin_src python
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from src.preprocessamento import limpar_texto
+
+df = pd.read_csv("data/olist_order_reviews_dataset.csv")
+df = df.dropna(subset=["review_comment_message"]).copy()
+df = df[df["review_score"] != 3].copy()
+df["sentimento"] = (df["review_score"] >= 4).astype(int)  # 1 = positivo, 0 = negativo
+print(df.shape)
+print(df["sentimento"].value_counts(normalize=True).round(3))
+#+end_src
+
+#+RESULTS:
+: (37420, 8)
+: sentimento
+: 1    0.709
+: 0    0.291
+: Name: proportion, dtype: float64
+
+* Limpar o texto
+
+#+begin_src python
+df["texto_limpo"] = df["review_comment_message"].apply(limpar_texto)
+print("Textos vazios após limpeza:", (df["texto_limpo"].str.len() == 0).sum())
+
+for _, linha in df.sample(5, random_state=1).iterrows():
+    print("ANTES:", linha["review_comment_message"])
+    print("DEPOIS:", linha["texto_limpo"], "\n")
+#+end_src
+
+#+RESULTS:
+#+begin_example
+Textos vazios após limpeza: 188
+ANTES: Pedido totalmente errado, não tirei no correios,veio errado o produto 
+tive que ir aos correios,e já tinha pago o frete(CANCELAMENTO TOTAL)
+DEPOIS: pedido totalmente errado não tirei correios veio errado produto ir correios pago frete cancelamento total 
+
+ANTES: Fiquei um pouco triste, achei que a cor do coração seria verde, conforme a foto..... Mas depois que recebi o coração cor de rosa que fui ver que são imagens ilustrativas...... 😥
+DEPOIS: fiquei pouco triste achei cor coração verde conforme foto recebi coração cor rosa ver imagens ilustrativas 
+
+ANTES: Muito bom
+DEPOIS: bom 
+
+ANTES: O produto foi entregue antes da data acordada e estou satisfeito.
+DEPOIS: produto entregue antes data acordada satisfeito 
+
+ANTES: Rapidez na entrega.
+DEPOIS: rapidez entrega
+#+end_example
+
+* Remover vazios e duplicados
+
+#+begin_src python
+antes = len(df)
+df = df[df["texto_limpo"].str.len() > 0]
+df = df.drop_duplicates(subset="texto_limpo")
+print(f"{antes} -> {len(df)} linhas")
+print(df["sentimento"].value_counts())
+#+end_src
+
+#+RESULTS:
+: 37420 -> 29571 linhas
+: sentimento
+: 1    19551
+: 0    10020
+: Name: count, dtype: int64
+
+* Separar treino e teste
+
+#+begin_src python
+treino, teste = train_test_split(
+    df[["texto_limpo", "sentimento"]],
+    test_size=0.2,
+    stratify=df["sentimento"],
+    random_state=42,
+)
+treino.to_csv("data/treino.csv", index=False)
+teste.to_csv("data/teste.csv", index=False)
+print(len(treino), len(teste))
+#+end_src
+
+#+RESULTS:
+: 23656 5915
