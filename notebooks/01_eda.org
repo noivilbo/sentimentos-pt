@@ -1,0 +1,55 @@
+#+TITLE: Análise exploratória
+#+PROPERTY: header-args:python :session eda :results output :exports both :dir ..
+
+
+* Carregar os dados
+
+#+begin_src python
+import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+df = pd.read_csv("data/olist_order_reviews_dataset.csv")
+print(df.shape)
+print(df["review_score"].value_counts().sort_index())
+#+end_src
+
+#+RESULTS:
+: (99224, 7)
+: review_score
+: 1    11424
+: 2     3151
+: 3     8179
+: 4    19142
+: 5    57328
+: Name: count, dtype: int64
+
+* Filtrar e criar o rótulo
+
+#+begin_src python
+df = df.dropna(subset=["review_comment_message"]).copy()
+
+def rotular(nota):
+    if nota <= 2:
+        return "negativo"
+    if nota >= 4:
+        return "positivo"
+    return "neutro"
+
+df["sentimento"] = df["review_score"].apply(rotular)
+print(df.shape)
+print(df["sentimento"].value_counts())
+#+end_src
+
+* Distribuição das classes
+
+#+begin_src python :results silent
+sns.countplot(data=df, x="sentimento", order=["negativo", "neutro", "positivo"])
+plt.title("Distribuição dos sentimentos")
+plt.savefig("docs/distribuicao.png", dpi=120, bbox_inches="tight")
+plt.close()
+#+end_src
+
+[[file:../docs/distribuicao.png]]
