@@ -1,0 +1,89 @@
+#+TITLE: Modelo base
+#+PROPERTY: header-args:python :session modelo :results output :exports both :dir ~/projects/sentimentos-pt
+
+* Carregar treino e teste
+
+#+begin_src python
+import pandas as pd
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
+from sklearn.metrics import classification_report, confusion_matrix, f1_score
+
+treino = pd.read_csv("data/treino.csv")
+teste = pd.read_csv("data/teste.csv")
+print(treino.shape, teste.shape)
+#+end_src
+
+#+RESULTS:
+: (23864, 2) (5966, 2)
+
+* Treinar o modelo base
+
+#+begin_src python
+modelo = Pipeline([
+    ("tfidf", TfidfVectorizer(ngram_range=(1, 2), min_df=3, max_features=50000)),
+    ("clf", LogisticRegression(max_iter=1000, class_weight="balanced")),
+])
+modelo.fit(treino["texto_limpo"], treino["sentimento"])
+#+end_src
+
+#+RESULTS:
+
+* Avaliar
+
+#+begin_src python
+pred = modelo.predict(teste["texto_limpo"])
+print(classification_report(teste["sentimento"], pred,
+                            target_names=["negativo", "positivo"], digits=3))
+print(confusion_matrix(teste["sentimento"], pred))
+#+end_src
+
+#+RESULTS:
+#+begin_example
+              precision    recall  f1-score   support
+
+    negativo      0.841     0.929     0.883      2008
+    positivo      0.962     0.911     0.936      3958
+
+    accuracy                          0.917      5966
+   macro avg      0.902     0.920     0.909      5966
+weighted avg      0.921     0.917     0.918      5966
+
+[[1866  142]
+ [ 352 3606]]
+#+end_example
+
+* Palavras que mais pesam
+
+#+begin_src python
+import numpy as np
+vet = modelo.named_steps["tfidf"]
+coef = modelo.named_steps["clf"].coef_[0]
+nomes = np.array(vet.get_feature_names_out())
+ordem = coef.argsort()
+print("NEGATIVO:", list(nomes[ordem[:15]]))
+print("POSITIVO:", list(nomes[ordem[-15:]]))
+#+end_src
+
+#+RESULTS:
+: NEGATIVO: ['não', 'nao', 'comprei', 'não recomendo', 'não recebi', 'aguardando', 'péssima', 'nem', 'diferente', 'péssimo', 'faltando', 'inferior', 'não gostei', 'ruim', 'veio']
+: POSITIVO: ['adorei', 'rápida', 'amei', 'bem', 'perfeito', 'gostei', 'rápido', 'lindo', 'parabéns', 'tudo', 'antes', 'bom', 'ótimo', 'excelente', 'recomendo']
+
+* Salvar o modelo
+
+#+begin_src python
+import joblib
+joblib.dump(modelo, "models/modelo_base.joblib")
+#+end_src
+
+#+RESULTS:
+
+#+begin_src python
+print(type(modelo))
+print(len(teste))
+#+end_src
+
+#+RESULTS:
+: <class 'sklearn.pipeline.Pipeline'>
+: 5966

@@ -1,9 +1,9 @@
 import re
 from nltk.corpus import stopwords
 
-# Negações carregam sentimento ("não gostei"), então não são removidas
 _NEGACOES = {"não", "nem", "nunca", "jamais", "sem", "nada", "nenhum", "nenhuma"}
-STOPWORDS = set(stopwords.words("portuguese")) - _NEGACOES
+_INTENSIFICADORES = {"muito", "mais", "menos", "pouco", "bem", "só", "mas"}
+STOPWORDS = set(stopwords.words("portuguese")) - _NEGACOES - _INTENSIFICADORES
 
 _URL = re.compile(r"https?://\S+|www\.\S+")
 _REPETIDAS = re.compile(r"(.)\1{2,}")  # "ótimooooo" -> "ótimo"
