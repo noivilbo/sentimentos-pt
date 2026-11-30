@@ -1,5 +1,5 @@
 #+TITLE: Modelo base
-#+PROPERTY: header-args:python :session modelo :results output :exports both :dir ~/projects/sentimentos-pt
+#+PROPERTY: header-args:python :session modelo :results output :exports both :dir ..
 
 * Carregar treino e teste
 

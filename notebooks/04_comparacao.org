@@ -1,0 +1,99 @@
+#+TITLE: Comparação e análise de erros
+#+PROPERTY: header-args:python :session comp :results output :exports both :dir ..
+
+* Carregar
+
+#+begin_src python
+import pandas as pd
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.naive_bayes import ComplementNB
+from sklearn.svm import LinearSVC
+from sklearn.pipeline import Pipeline
+from sklearn.metrics import f1_score, accuracy_score, precision_score, recall_score
+
+treino = pd.read_csv("data/treino.csv")
+teste = pd.read_csv("data/teste.csv")
+#+end_src
+
+#+RESULTS:
+
+* Comparar modelos
+
+#+begin_src python
+def tfidf():
+    return TfidfVectorizer(ngram_range=(1, 2), min_df=3, max_features=50000)
+
+candidatos = {
+    "Regressão Logística": LogisticRegression(max_iter=1000, class_weight="balanced"),
+    "Naive Bayes (Complement)": ComplementNB(),
+    "SVM linear": LinearSVC(class_weight="balanced"),
+}
+
+linhas = []
+modelos = {}
+for nome, clf in candidatos.items():
+    m = Pipeline([("tfidf", tfidf()), ("clf", clf)])
+    m.fit(treino["texto_limpo"], treino["sentimento"])
+    pred = m.predict(teste["texto_limpo"])
+    modelos[nome] = m
+    linhas.append({
+        "modelo": nome,
+        "acurácia": accuracy_score(teste["sentimento"], pred),
+        "F1 macro": f1_score(teste["sentimento"], pred, average="macro"),
+        "recall negativo": recall_score(teste["sentimento"], pred, pos_label=0),
+        "precisão negativo": precision_score(teste["sentimento"], pred, pos_label=0),
+    })
+
+tabela = pd.DataFrame(linhas).round(3)
+print(tabela.to_string(index=False))
+#+end_src
+
+#+RESULTS:
+:                   modelo  acurácia  F1 macro  recall negativo  precisão negativo
+:      Regressão Logística     0.917     0.909            0.929              0.841
+: Naive Bayes (Complement)     0.903     0.895            0.935              0.807
+:               SVM linear     0.915     0.906            0.905              0.851
+
+* Análise de erros
+
+#+begin_src python
+melhor = modelos["Regressão Logística"]
+teste["pred"] = melhor.predict(teste["texto_limpo"])
+erros = teste[teste["sentimento"] != teste["pred"]]
+
+print("=== Eram POSITIVAS, previstas NEGATIVAS ===")
+for t in erros[erros["sentimento"] == 1]["texto_limpo"].sample(10, random_state=1):
+    print("-", t)
+
+print("\n=== Eram NEGATIVAS, previstas POSITIVAS ===")
+for t in erros[erros["sentimento"] == 0]["texto_limpo"].sample(10, random_state=1):
+    print("-", t)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+=== Eram POSITIVAS, previstas NEGATIVAS ===
+- recebi produto capa boa porém película não serve aparelho tela curva laterais película não acompanha assim sendo pequena mas vou usada comprar correta
+- porque produto não chegou ainda
+- não utilizei produto ainda
+- á comprei várias vezes nunca aconteceu atraso agora problema boneca comprada menina deficiente chora todos dias pois entregue dia qu
+- não
+- lojas lannister mim agora melhor
+- veio lateral amassada sugiro trocar transportadora infelizmente não recebi mas produto parece ótima qualidade excelente compra
+- verificar mapa site não havia medidas m x cm
+- apesar transtornos causados recomendo continuo comprando nesta loja não pode avaliada não boa imprevistos acontecem ainda aguardo entrega
+- veio alça relógio quebrada
+
+=== Eram NEGATIVAS, previstas POSITIVAS ===
+- bonito mas material bem frágil não recomendo
+- gostei produto chegou antes prazo mas fiquei triste pq feito pedido antes cancelado recebo email sido cancelado divergências cadastrais super triste
+- muito bonita cortina só deveria pouco melhor material desfia muito fácil mais tá ótimo
+- super recomendo lannister entrega tudo prazo
+- recebi produto dentro prazo mas balança oscilando demais peso
+- relógio muito pequeno ainda bem magra ficou legal
+- muito tempo pra fazer entrega simples adaptador
+- muito pontual
+- kd rôdo
+- só faltou home theater prazo vencido escola urgência
+#+end_example

@@ -1,5 +1,5 @@
 #+TITLE: Pré-processamento
-#+PROPERTY: header-args:python :session prep :results output :exports both :dir ~/projects/sentimentos-pt
+#+PROPERTY: header-args:python :session prep :results output :exports both :dir ..
 
 * Carregar, filtrar e rotular
 
